@@ -44,6 +44,7 @@ function EFFECT:Init( data )
 	local SurfaceTr	= PerformDecalTrace( self )
 	--local TraceEntity = SurfaceTr.Entity
 	self.HitNorm = SurfaceTr.HitNormal
+	self.OnProp = SurfaceTr.HitNonWorld
 
 	local DecalMat = "Impact.Concrete" --Disabled other impact effects due to source bug hitting odd materials. Not too much loss in fidelity anyways.
 
@@ -417,10 +418,15 @@ function EFFECT:Metal( SmokeColor )
 
 	local RNorm = (self.DirVec - 2 * (self.DirVec * self.HitNorm) * self.HitNorm):GetNormalized() --Reflects Shell direction across hitnormal
 
+	-- self.Caliber is doubled for effect sizing, so halve it to get cm
+	local SmokeScale = ACE.GetHitSmokeScale( self.Origin, self.Caliber / 2, self.OnProp )
+
 	local ParticleCount = math.ceil( math.Clamp( self.Caliber / 6, 3, 150 ) * Pmul )
 
 	local DustSpeed = 5 / ParticleCount
-	for _ = 1, math.ceil(6 * Pmul) do
+	local TrailCount = SmokeScale > 0 and math.ceil(6 * Pmul) or 0
+
+	for _ = 1, TrailCount do
 		local Dust = self.Emitter:Add("particle/smokesprites_000" .. math.random(1, 9), self.Origin - self.DirVec * 3)
 
 		if Dust then
@@ -428,8 +434,8 @@ function EFFECT:Metal( SmokeColor )
 			DustSpeed = DustSpeed + (10 / ParticleCount)
 			Dust:SetLifeTime(-0.05)
 			Dust:SetDieTime(0.75 * (Energy / 3))
-			Dust:SetStartAlpha(255 / ParticleCount * 2)
-			Dust:SetEndAlpha(30 / ParticleCount * 2)
+			Dust:SetStartAlpha(255 / ParticleCount * 2 * SmokeScale)
+			Dust:SetEndAlpha(30 / ParticleCount * 2 * SmokeScale)
 			Dust:SetStartSize(0.05 * DustSpeed * self.Caliber)
 			Dust:SetEndSize(1 * DustSpeed * self.Caliber)
 			Dust:SetRoll(math.Rand(150, 360))
@@ -498,15 +504,15 @@ function EFFECT:Metal( SmokeColor )
 		end
 	end
 
-	local Dust = self.Emitter:Add("particle/smokesprites_000" .. math.random(1, 9), self.Origin - self.DirVec * 5)
+	local Dust = SmokeScale > 0 and self.Emitter:Add("particle/smokesprites_000" .. math.random(1, 9), self.Origin - self.DirVec * 5)
 
 	if Dust then
 		Dust:SetLifeTime(0)
 		Dust:SetDieTime(1)
-		Dust:SetStartAlpha(200)
-		Dust:SetEndAlpha(75)
+		Dust:SetStartAlpha(200 * SmokeScale)
+		Dust:SetEndAlpha(75 * SmokeScale)
 		Dust:SetStartSize(5 * self.Caliber)
-		Dust:SetEndSize(15 * self.Caliber)
+		Dust:SetEndSize(5 * self.Caliber)
 		Dust:SetRoll(math.Rand(150, 360))
 		Dust:SetRollDelta(math.Rand(-0.2, 0.2))
 		Dust:SetAirResistance(15)
@@ -521,7 +527,6 @@ function EFFECT:Metal( SmokeColor )
 		Flash:SetStartAlpha(255)
 		Flash:SetEndAlpha(255)
 		Flash:SetStartSize(15 * self.Caliber)
-		Dust:SetEndSize(5 * self.Caliber)
 		Flash:SetRoll(math.Rand(150, 360))
 		Flash:SetRollDelta(math.Rand(-0.3, 0.3))
 		Flash:SetColor(255, 255, 255)

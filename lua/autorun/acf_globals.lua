@@ -507,6 +507,7 @@ if SERVER then
     AddCSLuaFile("acf/client/cl_acemenu_gui.lua")
     AddCSLuaFile("acf/client/cl_acfrender.lua")
     AddCSLuaFile("acf/client/cl_soundbase.lua")
+    AddCSLuaFile("acf/client/cl_ace_hitsmoke.lua")
 
     AddCSLuaFile("acf/client/cl_acemenu_missileui.lua")
 
@@ -519,6 +520,7 @@ elseif CLIENT then
     include("acf/client/cl_acfballistics.lua")
     include("acf/client/cl_acfrender.lua")
     include("acf/client/cl_soundbase.lua")
+    include("acf/client/cl_ace_hitsmoke.lua")
 
     include("acf/client/cl_acfpermission.lua")
     include("acf/client/gui/cl_acfsetpermission.lua")
