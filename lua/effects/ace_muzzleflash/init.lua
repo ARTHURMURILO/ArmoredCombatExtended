@@ -28,7 +28,7 @@ function EFFECT:Init( data )
 	local Sound        = Gun:GetNWString( "Sound", "" )
 	local SoundPitch   = Gun:GetNWInt( "SoundPitch", 100 )
 	local Class        = Gun:GetNWString( "Class", "C" )
-	local Caliber      = Gun:GetNWInt( "Caliber", 1 ) * 10
+	local Caliber      = Gun:GetNWFloat( "ACE_VisualCaliber", Gun:GetNWInt( "Caliber", 1 ) ) * 10
 	local MuzzleEffect = Gun:GetNWString( "Muzzleflash", "50cal_muzzleflash_noscale" )
 
 	--This tends to fail

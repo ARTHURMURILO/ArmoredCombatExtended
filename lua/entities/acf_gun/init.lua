@@ -334,6 +334,8 @@ do
 		Gun.CurrentRecoil     = 0
 
 		Gun:SetNWInt( "Caliber", Gun.Caliber )
+		Gun:SetNWFloat( "ACE_VisualCaliber", Gun.Caliber )
+		Gun:SetNWFloat( "ACE_GunTemperature", Gun.Heat )
 		Gun:SetNWString( "WireName", Lookup.name )
 		Gun:SetNWString( "Class", Gun.Class )
 		Gun:SetNWString( "ID", Gun.Id )
@@ -733,6 +735,12 @@ function ENT:Heat_Function()
 
 	self.Heat = ACE_HeatFromGun( self , self.Heat, self.DeltaTime )
 	Wire_TriggerOutput(self, "Heat", math.Round(self.Heat))
+
+	local Now = CurTime()
+	if not self.ACE_NextHeatVisualUpdate or Now >= self.ACE_NextHeatVisualUpdate then
+		self:SetNWFloat("ACE_GunTemperature", self.Heat)
+		self.ACE_NextHeatVisualUpdate = Now + 0.25
+	end
 
 	-- TODO: instead of breaking the gun by heat, decrease accurancy and jam it
 	local OverHeat = math.max(self.Heat / 200, 0) --overheat will start affecting the gun at 200° celcius. STILL unrealistic, weird
