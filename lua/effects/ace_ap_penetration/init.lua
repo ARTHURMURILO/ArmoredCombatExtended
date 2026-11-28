@@ -786,10 +786,10 @@ function EFFECT:Metal( SmokeColor )
 
 	local RNorm = (self.DirVec - 2 * (self.DirVec * self.HitNorm) * self.HitNorm):GetNormalized() --Reflects Shell direction across hitnormal
 
-	local HitFx = ACE.GetHitSparkSettings( self.OnProp )
+	local HitFx = ACE.GetHitSparkSettings( self.OnProp, self.Caliber / 2 )
 
 	-- self.Caliber is doubled for effect sizing, so halve it to get cm
-	local SmokeScale = ACE.GetHitSmokeScale( self.Origin, self.Caliber / 2, self.OnProp )
+	local SmokeScale, SmokeLife = ACE.GetHitSmokeScale( self.Origin, self.Caliber / 2, self.OnProp )
 
 	local ParticleCount = math.ceil( math.Clamp( self.Caliber / 3, 6, 150 ) * Pmul )
 
@@ -803,7 +803,7 @@ function EFFECT:Metal( SmokeColor )
 			Dust:SetVelocity(RNorm * - DustSpeed * self.Caliber * 5)
 			DustSpeed = DustSpeed + (15 / ParticleCount)
 			Dust:SetLifeTime(-0.05)
-			Dust:SetDieTime(0.75 * (Energy / 3))
+			Dust:SetDieTime(0.75 * (Energy / 3) * SmokeLife)
 			Dust:SetStartAlpha(255 / ParticleCount * 2 * SmokeScale)
 			Dust:SetEndAlpha(30 / ParticleCount * 2 * SmokeScale)
 			Dust:SetStartSize(0.05 * DustSpeed * self.Caliber)
@@ -827,7 +827,7 @@ function EFFECT:Metal( SmokeColor )
 			Dust:SetVelocity(((RNorm + VectorRand() * 0.45) * -100 * self.Caliber) * HitFx.Reach)
 			local Lifetime = math.Rand(0.35, 0.4)
 			Dust:SetLifeTime(-0.05)
-			Dust:SetDieTime(Lifetime)
+			Dust:SetDieTime(Lifetime * HitFx.Life)
 			Dust:SetStartAlpha(100)
 			Dust:SetEndAlpha(20)
 			local size = math.Rand(0.5, 4) * 0.5
@@ -843,8 +843,8 @@ function EFFECT:Metal( SmokeColor )
 			local ColorRandom = VectorRand() * 15
 			Dust:SetColor(240 + ColorRandom.x, 205 + ColorRandom.y, 135 + ColorRandom.z)
 			local Length = math.Rand(15, 65) * 2
-			Dust:SetStartLength(Length * HitFx.Reach)
-			Dust:SetEndLength((Length * 0.25) * HitFx.Reach) --Length
+			Dust:SetStartLength(Length * HitFx.StreakReach)
+			Dust:SetEndLength((Length * 0.25) * HitFx.StreakReach) --Length
 		end
 	end
 
@@ -858,7 +858,7 @@ function EFFECT:Metal( SmokeColor )
 			Dust:SetVelocity(((RNorm + VectorRand() * 0.25) * 50 * self.Caliber) * HitFx.Reach)
 			local Lifetime = math.Rand(0.35, 0.4)
 			Dust:SetLifeTime(-0.05)
-			Dust:SetDieTime(Lifetime)
+			Dust:SetDieTime(Lifetime * HitFx.Life)
 			Dust:SetStartAlpha(100)
 			Dust:SetEndAlpha(20)
 			local size = math.Rand(0.5, 4) * 0.5
@@ -874,8 +874,8 @@ function EFFECT:Metal( SmokeColor )
 			local ColorRandom = VectorRand() * 15
 			Dust:SetColor(240 + ColorRandom.x, 205 + ColorRandom.y, 135 + ColorRandom.z)
 			local Length = math.Rand(15, 65) * 2
-			Dust:SetStartLength(Length * HitFx.Reach)
-			Dust:SetEndLength((Length * 0.25) * HitFx.Reach) --Length
+			Dust:SetStartLength(Length * HitFx.StreakReach)
+			Dust:SetEndLength((Length * 0.25) * HitFx.StreakReach) --Length
 		end
 	end
 
@@ -888,7 +888,7 @@ function EFFECT:Metal( SmokeColor )
 			Dust:SetVelocity(((self.HitNorm + VectorRand() * 0.45) * -35 * self.Caliber) * HitFx.Reach)
 			local Lifetime = math.Rand(0.25, 0.4)
 			Dust:SetLifeTime(-0.05)
-			Dust:SetDieTime(Lifetime)
+			Dust:SetDieTime(Lifetime * HitFx.Life)
 			Dust:SetStartAlpha(100)
 			Dust:SetEndAlpha(20)
 			local size = math.Rand(0.5, 5) * 0.3 * self.Caliber
@@ -914,7 +914,7 @@ function EFFECT:Metal( SmokeColor )
 			Dust:SetVelocity(((self.HitNorm + VectorRand() * 0.45) * 35 * self.Caliber) * HitFx.Reach)
 			local Lifetime = math.Rand(0.25, 0.4)
 			Dust:SetLifeTime(-0.05)
-			Dust:SetDieTime(Lifetime)
+			Dust:SetDieTime(Lifetime * HitFx.Life)
 			Dust:SetStartAlpha(100)
 			Dust:SetEndAlpha(20)
 			local size = math.Rand(0.5, 5) * 0.3 * self.Caliber
@@ -935,7 +935,7 @@ function EFFECT:Metal( SmokeColor )
 
 	if Dust then
 		Dust:SetLifeTime(0)
-		Dust:SetDieTime(1)
+		Dust:SetDieTime(1 * SmokeLife)
 		Dust:SetStartAlpha(200 * SmokeScale)
 		Dust:SetEndAlpha(75 * SmokeScale)
 		Dust:SetStartSize(5 * self.Caliber)
@@ -950,7 +950,7 @@ function EFFECT:Metal( SmokeColor )
 
 	if Flash then
 		Flash:SetLifeTime(0)
-		Flash:SetDieTime(math.min(0.3, HitFx.FlashLife))
+		Flash:SetDieTime(HitFx.FlashLife or 0.3)
 		Flash:SetStartAlpha(255 * HitFx.FlashAlpha)
 		Flash:SetEndAlpha(255 * HitFx.FlashAlpha)
 		Flash:SetStartSize(15 * self.Caliber * HitFx.FlashSize)
@@ -964,7 +964,7 @@ function EFFECT:Metal( SmokeColor )
 
 	if Glow then
 			Glow:SetLifeTime( 0 )
-			Glow:SetDieTime(math.min(0.3, HitFx.FlashLife))
+			Glow:SetDieTime(HitFx.FlashLife or 0.3)
 			Glow:SetStartAlpha(math.Rand( 25, 50 ) * HitFx.FlashAlpha)
 			Glow:SetEndAlpha( 0 )
 			Glow:SetStartSize(50 * self.Caliber * HitFx.FlashSize)
@@ -976,7 +976,7 @@ function EFFECT:Metal( SmokeColor )
 
 	if Flash then
 		Flash:SetLifeTime(0)
-		Flash:SetDieTime(math.min(0.1, HitFx.FlashLife))
+		Flash:SetDieTime(HitFx.FlashLife or 0.1)
 		Flash:SetStartAlpha(255 * HitFx.FlashAlpha)
 		Flash:SetEndAlpha(255 * HitFx.FlashAlpha)
 		Flash:SetStartSize((2 * (self.Caliber + 1)) * HitFx.FlashSize)
