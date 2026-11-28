@@ -738,6 +738,7 @@ function ENT:Heat_Function()
 
 	local Now = CurTime()
 	if not self.ACE_NextHeatVisualUpdate or Now >= self.ACE_NextHeatVisualUpdate then
+		self:SetNWFloat("ACE_VisualCaliber", self.Caliber)
 		self:SetNWFloat("ACE_GunTemperature", self.Heat)
 		self.ACE_NextHeatVisualUpdate = Now + 0.25
 	end
