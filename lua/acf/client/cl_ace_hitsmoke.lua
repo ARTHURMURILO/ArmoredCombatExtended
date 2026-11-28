@@ -1,5 +1,5 @@
--- Controls the smoke made by AP impact, penetration and ricochet effects on props.
--- World surfaces, sparks and flashes are not affected.
+-- Controls the smoke, sparks and flashes made by AP impact, penetration and ricochet effects on props.
+-- World surfaces are not affected.
 
 ACE = ACE or {}
 
@@ -43,4 +43,32 @@ function ACE.GetHitSmokeScale( Origin, Caliber, OnProp )
 	RecentPuffs[#RecentPuffs + 1] = { Origin = Origin, Time = Now, Scale = Scale }
 
 	return Scale
+end
+
+local SparkMode = CreateClientConVar( "ace_prop_hit_sparks", "1", true, false, "Sparks and flashes from shells hitting props: 0 = none, 1 = reduced, 2 = original.", 0, 2 )
+
+local OriginalSparks = { Enabled = true, Reach = 1, Width = 1, FlashSize = 1, FlashAlpha = 1, FlashLife = math.huge }
+
+local ReducedSparks = {
+	Enabled    = true,
+	Reach      = 0.25, -- Spark speed and streak length.
+	Width      = 0.6,  -- Spark thickness.
+	FlashSize  = 0.3,  -- Center flash and glow size.
+	FlashAlpha = 0.6,
+	FlashLife  = 0.08  -- Longest a flash or glow can last, in seconds.
+}
+
+local NoSparks = { Enabled = false, Reach = 0, Width = 0, FlashSize = 0, FlashAlpha = 0, FlashLife = 0 }
+
+--- Gets the spark and flash multipliers for one hit effect. Do not modify the returned table.
+-- @param OnProp boolean True if the hit surface is not the world.
+-- @return table Fields: Enabled, Reach, Width, FlashSize, FlashAlpha, FlashLife.
+function ACE.GetHitSparkSettings( OnProp )
+	if not OnProp then return OriginalSparks end
+
+	local Mode = SparkMode:GetInt()
+	if Mode >= 2 then return OriginalSparks end
+	if Mode <= 0 then return NoSparks end
+
+	return ReducedSparks
 end

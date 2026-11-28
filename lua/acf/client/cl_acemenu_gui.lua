@@ -723,6 +723,9 @@ function ACE_CLGUICreate()
 	Effects:NumSlider( "Prop hit smoke", "ace_prop_hit_smoke", 0, 2, 0 )
 	Effects:ControlHelp( "Smoke from shells hitting props. 0 = none, 1 = reduced (none for small calibers, full from 100mm), 2 = original." )
 
+	Effects:NumSlider( "Prop hit sparks", "ace_prop_hit_sparks", 0, 2, 0 )
+	Effects:ControlHelp( "Sparks and flashes from shells hitting props. 0 = none, 1 = reduced, 2 = original." )
+
 	acemenupanel.CustomDisplay:AddItem( Effects )
 
 	local DupeSection = vgui.Create( "DForm" )
