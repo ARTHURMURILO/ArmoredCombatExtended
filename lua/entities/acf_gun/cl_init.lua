@@ -3,6 +3,21 @@ include("shared.lua")
 
 local ACE_GunInfoWhileSeated = CreateClientConVar("ace_gun_info_while_seated", 0, true, false)
 
+local RED_HOT_TEMPERATURE = 525
+local FULL_GLOW_TEMPERATURE = 1100
+
+local GunHeatGlowMaterial = CreateMaterial("ACE_GunHeatGlow", "UnlitGeneric", {
+	["$basetexture"] = "models/debug/debugwhite",
+	["$model"] = "1",
+	["$translucent"] = "1",
+	["$vertexcolor"] = "1",
+	["$vertexalpha"] = "1",
+	["$additive"] = "1"
+})
+
+local DrawOverheatGlow
+local UpdateOverheatSmoke
+
 killicon.Add("acf_gun", "HUD/killicons/acf_gun", ACE.KillIconColor)
 
 function ENT:Initialize()
@@ -26,6 +41,7 @@ function ENT:Draw()
 	local hideBubble = not ACE_GunInfoWhileSeated:GetBool() and IsValid(lply) and lply:InVehicle()
 
 	self.BaseClass.DoNormalDraw(self, false, hideBubble)
+	DrawOverheatGlow(self)
 	Wire_Render(self)
 
 	if self.GetBeamLength and (not self.GetShowBeam or self:GetShowBeam()) then
@@ -56,6 +72,103 @@ local function UpdateCaliberScale(Gun)
 	Gun.ACE_AppliedScale = Scale
 end
 
+DrawOverheatGlow = function(Gun)
+	local Temperature = Gun:GetNWFloat("ACE_GunTemperature", 20)
+	if Temperature <= RED_HOT_TEMPERATURE then return end
+
+	local HeatScale = math.Clamp(
+		(Temperature - RED_HOT_TEMPERATURE) / (FULL_GLOW_TEMPERATURE - RED_HOT_TEMPERATURE),
+		0,
+		1
+	)
+
+	render.MaterialOverride(GunHeatGlowMaterial)
+	render.SetColorModulation(1, 0.025 + HeatScale * 0.12, 0.003)
+	render.SetBlend(0.12 + HeatScale * 0.3)
+	Gun:DrawModel()
+	render.SetBlend(1)
+	render.SetColorModulation(1, 1, 1)
+	render.MaterialOverride()
+end
+
+local function GetGunMuzzle(Gun)
+	local Attachment = "muzzle"
+	local Classes = ACE.Classes and ACE.Classes.GunClass
+	local ClassData = Classes and Classes[Gun:GetNWString("Class", "")]
+	local LongBarrel = ClassData and ClassData.longbarrel
+
+	if LongBarrel and Gun:GetBodygroup(LongBarrel.index) == LongBarrel.submodel then
+		Attachment = LongBarrel.newpos
+	end
+
+	local AttachmentID = Gun:LookupAttachment(Attachment)
+	if AttachmentID and AttachmentID > 0 then
+		local Muzzle = Gun:GetAttachment(AttachmentID)
+		if Muzzle and Muzzle.Pos then
+			return Muzzle.Pos, Muzzle.Ang and Muzzle.Ang:Forward() or Gun:GetForward()
+		end
+	end
+
+	return Gun:WorldSpaceCenter() + Gun:GetForward() * Gun:BoundingRadius(), Gun:GetForward()
+end
+
+UpdateOverheatSmoke = function(Gun)
+	local Temperature = Gun:GetNWFloat("ACE_GunTemperature", 20)
+	if Temperature <= RED_HOT_TEMPERATURE then
+		Gun.ACE_NextOverheatSmoke = nil
+		return
+	end
+
+	if Gun:WaterLevel() == 3 then return end
+
+	local CaliberMM = math.max(Gun:GetNWFloat("ACE_VisualCaliber", Gun:GetNWInt("Caliber", 1)) * 10, 1)
+	local CaliberScale = math.Clamp(math.sqrt(CaliberMM / 20), 0.45, 3.5)
+	local HeatScale = math.Clamp(
+		(Temperature - RED_HOT_TEMPERATURE) / (FULL_GLOW_TEMPERATURE - RED_HOT_TEMPERATURE),
+		0,
+		1
+	)
+
+	local Now = CurTime()
+	local Interval = math.Clamp(0.65 / CaliberScale, 0.12, 0.65)
+	if Gun.ACE_NextOverheatSmoke and Now < Gun.ACE_NextOverheatSmoke then return end
+	Gun.ACE_NextOverheatSmoke = Now + Interval
+
+	local Origin, Direction = GetGunMuzzle(Gun)
+	local Emitter = ParticleEmitter(Origin)
+	if not Emitter then return end
+
+	local ParticleCount = math.Clamp(math.ceil(CaliberScale * 1.5), 1, 6)
+	local GunVelocity = Gun:GetVelocity()
+
+	for _ = 1, ParticleCount do
+		local Smoke = Emitter:Add("particles/smokey", Origin + Direction * 2)
+		if Smoke then
+			local ParticleScale = CaliberScale * math.Rand(0.8, 1.2)
+
+			Smoke:SetVelocity(
+				Direction * math.Rand(8, 18)
+				+ GunVelocity * 0.55
+				+ VectorRand() * (4 * ParticleScale)
+				+ Vector(0, 0, 12 + HeatScale * 18)
+			)
+			Smoke:SetLifeTime(0)
+			Smoke:SetDieTime(math.Rand(1.4, 2.1) + HeatScale * 0.45)
+			Smoke:SetStartAlpha(35 + HeatScale * 15)
+			Smoke:SetEndAlpha(0)
+			Smoke:SetStartSize(2.5 * ParticleScale)
+			Smoke:SetEndSize(15 * ParticleScale)
+			Smoke:SetRoll(math.Rand(0, 360))
+			Smoke:SetRollDelta(math.Rand(-0.15, 0.15))
+			Smoke:SetAirResistance(30)
+			Smoke:SetGravity(Vector(0, 0, 18 + HeatScale * 18))
+			Smoke:SetColor(75 + HeatScale * 10, 75 + HeatScale * 8, 75 + HeatScale * 5)
+		end
+	end
+
+	Emitter:Finish()
+end
+
 -- The client physics object does not follow the entity by itself (same approach
 -- as ace_scalability). Unscaled guns return nothing and keep default behaviour.
 function ENT:CalcAbsolutePosition(Position, Angles)
@@ -77,6 +190,7 @@ function ENT:Think()
 	self.BaseClass.Think( self )
 
 	UpdateCaliberScale( self )
+	UpdateOverheatSmoke( self )
 
 	local SinceFire = CurTime() - self.LastFire
 	self:SetCycle( math.min( SinceFire * self.Rate / self.RateScale, 1 ) )

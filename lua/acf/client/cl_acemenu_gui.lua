@@ -720,6 +720,12 @@ function ACE_CLGUICreate()
 	Effects:CheckBox("Draw Mobility rope links", "ace_mobility_rope_links")
 	Effects:ControlHelp( "Allow you to see the links between engines and gearboxes (requires dupe restart)" )
 
+	Effects:NumSlider( "Prop hit smoke", "ace_prop_hit_smoke", 0, 2, 0 )
+	Effects:ControlHelp( "Smoke from shells hitting props. 0 = none, 1 = reduced (none for small calibers, full from 100mm), 2 = original." )
+
+	Effects:NumSlider( "Prop hit sparks", "ace_prop_hit_sparks", 0, 2, 0 )
+	Effects:ControlHelp( "Sparks and flashes from shells hitting props. 0 = none, 1 = reduced (scales with caliber), 2 = original. Below 2, rounds that stop never spark on any surface." )
+
 	acemenupanel.CustomDisplay:AddItem( Effects )
 
 	local DupeSection = vgui.Create( "DForm" )

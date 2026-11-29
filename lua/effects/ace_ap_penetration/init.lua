@@ -83,6 +83,7 @@ function EFFECT:Init( data )
 	local SurfaceTr = PerformDecalTrace( self )
 	local TraceEntity = SurfaceTr.Entity
 	self.HitNorm = SurfaceTr.HitNormal
+	self.OnProp = SurfaceTr.HitNonWorld
 	--print(SurfaceTr.Hitworld)
 
 	--do this if we are dealing with non-explosive rounds. nil types are being created by HEAT, so skip it too
@@ -785,19 +786,26 @@ function EFFECT:Metal( SmokeColor )
 
 	local RNorm = (self.DirVec - 2 * (self.DirVec * self.HitNorm) * self.HitNorm):GetNormalized() --Reflects Shell direction across hitnormal
 
+	local HitFx = ACE.GetHitSparkSettings( self.OnProp, self.Caliber / 2 )
+
+	-- self.Caliber is doubled for effect sizing, so halve it to get cm
+	local SmokeScale, SmokeLife = ACE.GetHitSmokeScale( self.Origin, self.Caliber / 2, self.OnProp )
+
 	local ParticleCount = math.ceil( math.Clamp( self.Caliber / 3, 6, 150 ) * Pmul )
 
 	local DustSpeed = 10 / ParticleCount
-	for _ = 1, math.ceil(6 * Pmul) do
+	local TrailCount = SmokeScale > 0 and math.ceil(6 * Pmul) or 0
+
+	for _ = 1, TrailCount do
 		local Dust = self.Emitter:Add("particle/smokesprites_000" .. math.random(1, 9), self.Origin + self.DirVec * 1)
 
 		if Dust then
 			Dust:SetVelocity(RNorm * - DustSpeed * self.Caliber * 5)
 			DustSpeed = DustSpeed + (15 / ParticleCount)
 			Dust:SetLifeTime(-0.05)
-			Dust:SetDieTime(0.75 * (Energy / 3))
-			Dust:SetStartAlpha(255 / ParticleCount * 2)
-			Dust:SetEndAlpha(30 / ParticleCount * 2)
+			Dust:SetDieTime(0.75 * (Energy / 3) * SmokeLife)
+			Dust:SetStartAlpha(255 / ParticleCount * 2 * SmokeScale)
+			Dust:SetEndAlpha(30 / ParticleCount * 2 * SmokeScale)
 			Dust:SetStartSize(0.05 * DustSpeed * self.Caliber)
 			Dust:SetEndSize(1 * DustSpeed * self.Caliber)
 			Dust:SetRoll(math.Rand(150, 360))
@@ -812,19 +820,19 @@ function EFFECT:Metal( SmokeColor )
 	local ParticleCount = math.ceil( math.Clamp( self.Caliber * 2, 3, 600 ) * Pmul )
 
 
-	for _ = 1, ParticleCount do
+	for _ = 1, HitFx.Enabled and ParticleCount or 0 do
 		local Dust = self.Emitter:Add("effects/spark", self.Origin )
 
 		if Dust then
-			Dust:SetVelocity((RNorm + VectorRand() * 0.45) * -100 * self.Caliber)
+			Dust:SetVelocity(((RNorm + VectorRand() * 0.45) * -100 * self.Caliber) * HitFx.Reach)
 			local Lifetime = math.Rand(0.35, 0.4)
 			Dust:SetLifeTime(-0.05)
-			Dust:SetDieTime(Lifetime)
+			Dust:SetDieTime(Lifetime * HitFx.Life)
 			Dust:SetStartAlpha(100)
 			Dust:SetEndAlpha(20)
 			local size = math.Rand(0.5, 4) * 0.5
-			Dust:SetStartSize(size * self.Caliber)
-			Dust:SetEndSize(size * 0.5 * self.Caliber)
+			Dust:SetStartSize((size * self.Caliber) * HitFx.Width)
+			Dust:SetEndSize((size * 0.5 * self.Caliber) * HitFx.Width)
 			Dust:SetRoll(math.Rand(150, 360))
 			Dust:SetRollDelta(math.Rand(-0.2, 0.2))
 			Dust:SetGravity(Vector(0, 0, -340))
@@ -835,27 +843,27 @@ function EFFECT:Metal( SmokeColor )
 			local ColorRandom = VectorRand() * 15
 			Dust:SetColor(240 + ColorRandom.x, 205 + ColorRandom.y, 135 + ColorRandom.z)
 			local Length = math.Rand(15, 65) * 2
-			Dust:SetStartLength( Length )
-			Dust:SetEndLength( Length * 0.25 ) --Length
+			Dust:SetStartLength(Length * HitFx.StreakReach)
+			Dust:SetEndLength((Length * 0.25) * HitFx.StreakReach) --Length
 		end
 	end
 
 	local ParticleCount = math.ceil( math.Clamp( self.Caliber * 2, 3, 600 ) * Pmul )
 
 
-	for _ = 1, ParticleCount do
+	for _ = 1, HitFx.Enabled and ParticleCount or 0 do
 		local Dust = self.Emitter:Add("effects/spark", self.Origin)
 
 		if Dust then
-			Dust:SetVelocity((RNorm + VectorRand() * 0.25) * 50 * self.Caliber)
+			Dust:SetVelocity(((RNorm + VectorRand() * 0.25) * 50 * self.Caliber) * HitFx.Reach)
 			local Lifetime = math.Rand(0.35, 0.4)
 			Dust:SetLifeTime(-0.05)
-			Dust:SetDieTime(Lifetime)
+			Dust:SetDieTime(Lifetime * HitFx.Life)
 			Dust:SetStartAlpha(100)
 			Dust:SetEndAlpha(20)
 			local size = math.Rand(0.5, 4) * 0.5
-			Dust:SetStartSize(size * self.Caliber)
-			Dust:SetEndSize(size * 0.5 * self.Caliber)
+			Dust:SetStartSize((size * self.Caliber) * HitFx.Width)
+			Dust:SetEndSize((size * 0.5 * self.Caliber) * HitFx.Width)
 			Dust:SetRoll(math.Rand(150, 360))
 			Dust:SetRollDelta(math.Rand(-0.2, 0.2))
 			Dust:SetGravity(Vector(0, 0, -340))
@@ -866,26 +874,26 @@ function EFFECT:Metal( SmokeColor )
 			local ColorRandom = VectorRand() * 15
 			Dust:SetColor(240 + ColorRandom.x, 205 + ColorRandom.y, 135 + ColorRandom.z)
 			local Length = math.Rand(15, 65) * 2
-			Dust:SetStartLength( Length )
-			Dust:SetEndLength( Length * 0.25 ) --Length
+			Dust:SetStartLength(Length * HitFx.StreakReach)
+			Dust:SetEndLength((Length * 0.25) * HitFx.StreakReach) --Length
 		end
 	end
 
 	ParticleCount = math.ceil( math.Clamp( self.Caliber * 3, 2, 600 ) * Pmul )
 
-	for _ = 1, ParticleCount do
+	for _ = 1, HitFx.Enabled and ParticleCount or 0 do
 		local Dust = self.Emitter:Add("effects/ar2_altfire1b", self.Origin)
 
 		if Dust then
-			Dust:SetVelocity((self.HitNorm + VectorRand() * 0.45) * -35 * self.Caliber)
+			Dust:SetVelocity(((self.HitNorm + VectorRand() * 0.45) * -35 * self.Caliber) * HitFx.Reach)
 			local Lifetime = math.Rand(0.25, 0.4)
 			Dust:SetLifeTime(-0.05)
-			Dust:SetDieTime(Lifetime)
+			Dust:SetDieTime(Lifetime * HitFx.Life)
 			Dust:SetStartAlpha(100)
 			Dust:SetEndAlpha(20)
 			local size = math.Rand(0.5, 5) * 0.3 * self.Caliber
-			Dust:SetStartSize(size)
-			Dust:SetEndSize(size * 0.5)
+			Dust:SetStartSize(size * HitFx.Width)
+			Dust:SetEndSize((size * 0.5) * HitFx.Width)
 			Dust:SetRoll(math.Rand(150, 360))
 			Dust:SetRollDelta(math.Rand(-0.2, 0.2))
 			Dust:SetGravity(Vector(0, 0, -140))
@@ -893,25 +901,25 @@ function EFFECT:Metal( SmokeColor )
 			local ColorRandom = VectorRand() * 15
 			Dust:SetColor(240 + ColorRandom.x, 205 + ColorRandom.y, 135 + ColorRandom.z)
 			local Length = math.Rand(5, 25) * self.Caliber
-			Dust:SetStartLength( Length )
+			Dust:SetStartLength(Length * HitFx.Reach)
 		end
 	end
 
 	ParticleCount = math.ceil( math.Clamp( self.Caliber * 3, 2, 600 ) * Pmul )
 
-	for _ = 1, ParticleCount do
+	for _ = 1, HitFx.Enabled and ParticleCount or 0 do
 		local Dust = self.Emitter:Add("effects/ar2_altfire1b", self.Origin)
 
 		if Dust then
-			Dust:SetVelocity((self.HitNorm + VectorRand() * 0.45) * 35 * self.Caliber)
+			Dust:SetVelocity(((self.HitNorm + VectorRand() * 0.45) * 35 * self.Caliber) * HitFx.Reach)
 			local Lifetime = math.Rand(0.25, 0.4)
 			Dust:SetLifeTime(-0.05)
-			Dust:SetDieTime(Lifetime)
+			Dust:SetDieTime(Lifetime * HitFx.Life)
 			Dust:SetStartAlpha(100)
 			Dust:SetEndAlpha(20)
 			local size = math.Rand(0.5, 5) * 0.3 * self.Caliber
-			Dust:SetStartSize(size)
-			Dust:SetEndSize(size * 0.5)
+			Dust:SetStartSize(size * HitFx.Width)
+			Dust:SetEndSize((size * 0.5) * HitFx.Width)
 			Dust:SetRoll(math.Rand(150, 360))
 			Dust:SetRollDelta(math.Rand(-0.2, 0.2))
 			Dust:SetGravity(Vector(0, 0, -140))
@@ -919,61 +927,60 @@ function EFFECT:Metal( SmokeColor )
 			local ColorRandom = VectorRand() * 15
 			Dust:SetColor(240 + ColorRandom.x, 205 + ColorRandom.y, 135 + ColorRandom.z)
 			local Length = math.Rand(5, 25) * self.Caliber
-			Dust:SetStartLength( Length )
+			Dust:SetStartLength(Length * HitFx.Reach)
 		end
 	end
 
-	local Dust = self.Emitter:Add("particle/smokesprites_000" .. math.random(1, 9), self.Origin + self.DirVec * 5)
+	local Dust = SmokeScale > 0 and self.Emitter:Add("particle/smokesprites_000" .. math.random(1, 9), self.Origin + self.DirVec * 5)
 
 	if Dust then
 		Dust:SetLifeTime(0)
-		Dust:SetDieTime(1)
-		Dust:SetStartAlpha(200)
-		Dust:SetEndAlpha(75)
+		Dust:SetDieTime(1 * SmokeLife)
+		Dust:SetStartAlpha(200 * SmokeScale)
+		Dust:SetEndAlpha(75 * SmokeScale)
 		Dust:SetStartSize(5 * self.Caliber)
-		Dust:SetEndSize(15 * self.Caliber)
+		Dust:SetEndSize(5 * self.Caliber)
 		Dust:SetRoll(math.Rand(150, 360))
 		Dust:SetRollDelta(math.Rand(-0.2, 0.2))
 		Dust:SetAirResistance(15)
 		Dust:SetColor(75, 75, 75)
 	end
 
-	Flash = self.Emitter:Add("effects/ar2_altfire1b", self.Origin + self.HitNorm * -5)
+	Flash = HitFx.Enabled and self.Emitter:Add("effects/ar2_altfire1b", self.Origin + self.HitNorm * -5)
 
 	if Flash then
 		Flash:SetLifeTime(0)
-		Flash:SetDieTime(0.3)
-		Flash:SetStartAlpha(255)
-		Flash:SetEndAlpha(255)
-		Flash:SetStartSize(15 * self.Caliber)
-		Dust:SetEndSize(5 * self.Caliber)
+		Flash:SetDieTime(HitFx.FlashLife or 0.3)
+		Flash:SetStartAlpha(255 * HitFx.FlashAlpha)
+		Flash:SetEndAlpha(255 * HitFx.FlashAlpha)
+		Flash:SetStartSize(15 * self.Caliber * HitFx.FlashSize)
 		Flash:SetRoll(math.Rand(150, 360))
 		Flash:SetRollDelta(math.Rand(-0.3, 0.3))
 		Flash:SetColor(255, 255, 255)
 		Flash:SetLighting( false )
 	end
 
-	local Glow = self.Emitter:Add( "sprites/orangeflare1", self.Origin + self.HitNorm * -5 )
+	local Glow = HitFx.Enabled and self.Emitter:Add( "sprites/orangeflare1", self.Origin + self.HitNorm * -5 )
 
 	if Glow then
 			Glow:SetLifeTime( 0 )
-			Glow:SetDieTime( 0.3 )
-			Glow:SetStartAlpha( math.Rand( 25, 50 ) )
+			Glow:SetDieTime(HitFx.FlashLife or 0.3)
+			Glow:SetStartAlpha(math.Rand( 25, 50 ) * HitFx.FlashAlpha)
 			Glow:SetEndAlpha( 0 )
-			Glow:SetStartSize( 50 * self.Caliber )
-			Glow:SetEndSize( 1  )
+			Glow:SetStartSize(50 * self.Caliber * HitFx.FlashSize)
+			Glow:SetEndSize(1 * HitFx.FlashSize)
 			Glow:SetColor( 255, 255, 255 )
 	end
 
-	local Flash = self.Emitter:Add("particles/flamelet" .. math.random(1,5), self.Origin + self.DirVec * 5)
+	local Flash = HitFx.Enabled and self.Emitter:Add("particles/flamelet" .. math.random(1,5), self.Origin + self.DirVec * 5)
 
 	if Flash then
 		Flash:SetLifeTime(0)
-		Flash:SetDieTime(0.1)
-		Flash:SetStartAlpha(255)
-		Flash:SetEndAlpha(255)
-		Flash:SetStartSize(2 * (self.Caliber + 1))
-		Flash:SetEndSize(3 * (self.Caliber + 1))
+		Flash:SetDieTime(HitFx.FlashLife or 0.1)
+		Flash:SetStartAlpha(255 * HitFx.FlashAlpha)
+		Flash:SetEndAlpha(255 * HitFx.FlashAlpha)
+		Flash:SetStartSize((2 * (self.Caliber + 1)) * HitFx.FlashSize)
+		Flash:SetEndSize((3 * (self.Caliber + 1)) * HitFx.FlashSize)
 		Flash:SetRoll(math.Rand(150, 360))
 		Flash:SetRollDelta(math.Rand(-0.3, 0.3))
 		Flash:SetLighting( false )

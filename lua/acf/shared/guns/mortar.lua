@@ -158,6 +158,7 @@ do
 			local size    = Effect.Radius * 0.25
 			local Offset = Effect.DirVec * size * 0.5
 			local SmokeColor = Color( 150, 150, 150, 100 )
+			local SmokeLift = math.Clamp(size * 16, 12, 80)
 
 			local ParticleCount = math.ceil( math.Clamp( size , 6, 150 ) * PMul )
 
@@ -166,7 +167,7 @@ do
 				local Dust = Effect.Emitter:Add("particles/smokey", Effect.Origin  + Offset )
 
 				if Dust then
-					Dust:SetVelocity(Effect.DirVec * DustSpeed * size * 35)
+					Dust:SetVelocity(Effect.DirVec * DustSpeed * size * 35 + Vector(0, 0, SmokeLift * 0.25))
 					DustSpeed = DustSpeed + 6 * (i / ParticleCount)
 					Dust:SetLifeTime(0)
 					Dust:SetDieTime(3 * (size / 4))
@@ -177,7 +178,7 @@ do
 					Dust:SetRoll(math.Rand(150, 360))
 					Dust:SetRollDelta(math.Rand(-0.2, 0.2))
 					Dust:SetAirResistance(600)
-					Dust:SetGravity(Vector(0, 0, -175))
+					Dust:SetGravity(Vector(0, 0, SmokeLift))
 					Dust:SetColor(SmokeColor.r, SmokeColor.g, SmokeColor.b)
 				end
 			end
@@ -186,7 +187,7 @@ do
 			local Dust = Effect.Emitter:Add("particles/smokey", Effect.Origin  + Offset )
 
 			if Dust then
-				Dust:SetVelocity(Effect.DirVec * size * -5)
+				Dust:SetVelocity(Effect.DirVec * size * -5 + Vector(0, 0, SmokeLift * 0.25))
 				DustSpeed = DustSpeed + 6
 				Dust:SetLifeTime(0)
 				Dust:SetDieTime(6 * (size / 4))
@@ -197,7 +198,7 @@ do
 				Dust:SetRoll(math.Rand(150, 360))
 				Dust:SetRollDelta(math.Rand(-0.2, 0.2))
 				Dust:SetAirResistance(400)
-				Dust:SetGravity(Vector(0, 0, -150))
+				Dust:SetGravity(Vector(0, 0, SmokeLift))
 				Dust:SetColor(SmokeColor.r, SmokeColor.g, SmokeColor.b)
 			end
 
